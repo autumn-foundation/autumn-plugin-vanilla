@@ -20,11 +20,14 @@ Declarative vanilla JS behaviors for Autumn 0.11 apps, served through the
 
 ## Commands
 
-- Lint: `cargo fmt --all && cargo clippy --all-targets -- -D warnings`
-- Rust tests: `cargo test`
-- Browser tests: `npm ci && npm test`
-- End-to-end: `cargo build --example vanilla_demo && npm run test:e2e`
-- Coverage: `cargo llvm-cov --all-targets --summary-only` (keep ≥ 85%)
+CI runs each gate through `cargo xtask <task>` (`xtask/src/repo.rs`). `cargo xtask list` shows the commands. `cargo xtask ci` runs all CI tasks in order. A new CI step is a task plus one `run: cargo xtask <task>` line. Do not put logic in the YAML.
+
+- Lint: `cargo fmt --all && cargo xtask clippy`
+- Rust tests: `cargo xtask test`
+- Browser tests: `cargo xtask browser-setup && cargo xtask browser`
+- End-to-end: `cargo xtask e2e`
+- Coverage: `cargo xtask coverage` (keep ≥ 85%)
+- Package: `cargo xtask package`
 
 ## Rules
 

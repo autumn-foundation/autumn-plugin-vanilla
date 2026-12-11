@@ -10,6 +10,10 @@ keywords = ["autumn", "javascript", "htmx", "maud", "plugin"]
 categories = ["web-programming"]
 exclude = [".github/", "docs/", "js-tests/", "package.json", "package-lock.json", "CLAUDE.md", "clippy.toml"]
 
+[workspace]
+# The xtask crate is the task runner. It is not published.
+members = [".", "xtask"]
+
 [dependencies]
 autumn-web = { version = "0.11", default-features = false, features = ["maud"] }
 maud = "0.27"
