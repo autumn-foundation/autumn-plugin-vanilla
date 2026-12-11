@@ -250,11 +250,13 @@ and [docs/plan.md](docs/plan.md).
 ## Development
 
 ```sh
-cargo fmt --all --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-npm ci && npm test                                      # browser tests (Chromium)
-cargo build --example vanilla_demo && npm run test:e2e # real server + htmx
+cargo xtask fmt
+cargo xtask clippy
+cargo xtask test
+cargo xtask browser-setup   # npm packages and Chromium, one time
+cargo xtask browser         # browser tests (Chromium)
+cargo xtask e2e             # real server + htmx
+cargo xtask ci              # each CI gate, in order
 ```
 
 CI runs all of these, plus MSRV, coverage (≥ 85% lines) and a publish dry

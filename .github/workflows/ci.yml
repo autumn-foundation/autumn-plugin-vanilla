@@ -18,6 +18,8 @@ env:
   RUSTFLAGS: -D warnings
 
 # Actions are pinned to commit SHAs. The comment shows the tag.
+# Each step runs one `cargo xtask` task. `cargo xtask list` shows the
+# commands, and `cargo xtask ci` runs the same gates locally.
 jobs:
   lint:
     name: Lint (fmt, clippy, docs, JS syntax)
@@ -32,17 +34,15 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - name: Format
-        run: cargo fmt --all --check
+        run: cargo xtask fmt
       - name: Clippy (pedantic + nursery)
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo xtask clippy
+      - name: The xtask crate and the CI guards
+        run: cargo xtask self-check
       - name: Docs
-        run: cargo doc --no-deps --locked
-        env:
-          RUSTDOCFLAGS: -D warnings
+        run: cargo xtask doc
       - name: JS syntax
-        run: |
-          node --check assets/vanilla.js
-          node --check static/js/app.js
+        run: cargo xtask js-syntax
 
   test:
     name: Rust tests
@@ -56,7 +56,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - name: Test (unit, integration, property, doc)
-        run: cargo test --locked
+        run: cargo xtask test
 
   msrv:
     name: MSRV (Rust 1.97)
@@ -70,7 +70,7 @@ jobs:
           toolchain: "1.97"
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - name: Check the library
-        run: cargo check --lib --locked
+        run: cargo xtask msrv
 
   coverage:
     name: Coverage (85% line minimum)
@@ -86,7 +86,7 @@ jobs:
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - uses: taiki-e/install-action@24b35e792c4eb272ee06051198c72db034fd0be3 # cargo-llvm-cov
       - name: Coverage
-        run: cargo llvm-cov --all-targets --locked --fail-under-lines 85
+        run: cargo xtask coverage
 
   package:
     name: Package (publish dry run)
@@ -100,16 +100,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - name: Publish dry run
-        run: cargo publish --dry-run --locked
-      - name: Package excludes test and tool files
-        run: |
-          files=$(cargo package --list --locked)
-          for path in js-tests/ node_modules/ .github/ CLAUDE.md package.json docs/; do
-            if echo "$files" | grep -q "^$path"; then
-              echo "::error::$path must not be in the package"
-              exit 1
-            fi
-          done
+        run: cargo xtask package
 
   browser:
     name: Browser tests (Chromium, unit + end-to-end)
@@ -127,15 +118,11 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
       - name: Install Playwright and Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+        run: cargo xtask browser-setup
       - name: Browser tests (strict CSP, fake clock)
-        run: npm test
-      - name: Build the demo
-        run: cargo build --example vanilla_demo --locked
+        run: cargo xtask browser
       - name: End-to-end tests (real server, htmx, default CSP, SRI)
-        run: npm run test:e2e
+        run: cargo xtask e2e
 
   # One stable check name for branch protection.
   ci-pass:
@@ -144,9 +131,14 @@ jobs:
     needs: [lint, test, msrv, coverage, package, browser]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
+        with:
+          toolchain: stable
       - name: All jobs passed
-        run: |
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "true" ]; then
-            echo "::error::A required job did not pass"
-            exit 1
-          fi
+        run: cargo xtask ci-gate
+        env:
+          NOT_PASSED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+          RESULTS: ${{ join(needs.*.result, ', ') }}
