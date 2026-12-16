@@ -2,15 +2,16 @@
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-11-20
+## [0.4.0] - 2026-12-16
 
 ### Changed
 
-- **Breaking:** Support `autumn-web` 0.11. The plugin now needs `autumn-web`
-  0.11. Apps on `autumn-web` 0.10 stay on 0.3.0.
+- **Breaking:** Support `autumn-web` 0.12. The plugin now needs `autumn-web`
+  0.12. Apps on `autumn-web` 0.10 stay on 0.3.0. No release supports
+  `autumn-web` 0.11.
 - **Breaking:** `LocalTime::new` takes `impl Into<Timestamp>` (jiff, through
-  `autumn_web::time`), not a chrono `&DateTime`. autumn-web 0.11 has no
-  chrono. Pass a `Timestamp` or a `Zoned`. The markup does not change.
+  `autumn_web::time`), not a chrono `&DateTime`. autumn-web has no
+  chrono since 0.11. Pass a `Timestamp` or a `Zoned`. The markup does not change.
 
 ## [0.3.0] - 2026-11-06
 
